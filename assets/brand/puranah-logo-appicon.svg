@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="PURANAH emblem">
+  
+  <defs>
+    <radialGradient id="maroonBg" cx="50%" cy="42%" r="60%">
+      <stop offset="0%" stop-color="#571B2A"/>
+      <stop offset="60%" stop-color="#32111D"/>
+      <stop offset="100%" stop-color="#1E0810"/>
+    </radialGradient>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F28C28" stop-opacity="0.45"/>
+      <stop offset="55%" stop-color="#D5A441" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#D5A441" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF1D6"/>
+      <stop offset="28%" stop-color="#E5C77D"/>
+      <stop offset="58%" stop-color="#D5A441"/>
+      <stop offset="100%" stop-color="#8C5F1C"/>
+    </linearGradient>
+    <linearGradient id="goldVertical" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5DE"/>
+      <stop offset="35%" stop-color="#E5C77D"/>
+      <stop offset="72%" stop-color="#D5A441"/>
+      <stop offset="100%" stop-color="#9A6C24"/>
+    </linearGradient>
+    <linearGradient id="goldSoft" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FCE2B5"/>
+      <stop offset="55%" stop-color="#D5A441"/>
+      <stop offset="100%" stop-color="#9C6B20"/>
+    </linearGradient>
+    <linearGradient id="goldDeep" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#D5A441"/>
+      <stop offset="100%" stop-color="#704514"/>
+    </linearGradient>
+    <linearGradient id="vermilion" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C94524"/>
+      <stop offset="60%" stop-color="#A83216"/>
+      <stop offset="100%" stop-color="#5B1618"/>
+    </linearGradient>
+    <linearGradient id="ivoryPage" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF9EE"/>
+      <stop offset="75%" stop-color="#FFF1D6"/>
+      <stop offset="100%" stop-color="#E5C77D"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#maroonBg)"/>
+  <rect x="18" y="18" width="476" height="476" rx="94" fill="none" stroke="url(#goldMain)" stroke-width="4" opacity="0.55"/>
+  <circle cx="256" cy="232" r="186" fill="url(#aura)"/>
+
+  <!-- 1. Sacred Lotus Mandala Halo -->
+  <g id="lotus-mandala">
+    <circle cx="256" cy="232" r="160" fill="none" stroke="url(#goldMain)" stroke-width="2.4" opacity="0.65"/>
+    <circle cx="256" cy="232" r="112" fill="none" stroke="url(#goldMain)" stroke-width="2" opacity="0.55" stroke-dasharray="6 5"/>
+    <path d="M 273.60 166.32 Q 265.06 128.44 288.61 110.29 Q 299.94 137.78 273.60 166.32 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 304.08 183.92 Q 315.63 146.84 345.10 142.90 Q 341.16 172.37 304.08 183.92 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 321.68 214.40 Q 350.22 188.06 377.71 199.39 Q 359.56 222.94 321.68 214.40 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 321.68 249.60 Q 359.56 241.06 377.71 264.61 Q 350.22 275.94 321.68 249.60 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 304.08 280.08 Q 341.16 291.63 345.10 321.10 Q 315.63 317.16 304.08 280.08 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 273.60 297.68 Q 299.94 326.22 288.61 353.71 Q 265.06 335.56 273.60 297.68 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 238.40 297.68 Q 246.94 335.56 223.39 353.71 Q 212.06 326.22 238.40 297.68 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 207.92 280.08 Q 196.37 317.16 166.90 321.10 Q 170.84 291.63 207.92 280.08 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 190.32 249.60 Q 161.78 275.94 134.29 264.61 Q 152.44 241.06 190.32 249.60 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 190.32 214.40 Q 152.44 222.94 134.29 199.39 Q 161.78 188.06 190.32 214.40 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 207.92 183.92 Q 170.84 172.37 166.90 142.90 Q 196.37 146.84 207.92 183.92 Z" fill="url(#goldDeep)" opacity="0.80"/>
+      <path d="M 238.40 166.32 Q 212.06 137.78 223.39 110.29 Q 246.94 128.44 238.40 166.32 Z" fill="url(#goldDeep)" opacity="0.80"/>
+    <path d="M 256.00 146.00 Q 229.61 107.85 256.00 80.00 Q 282.39 107.85 256.00 146.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 299.00 157.52 Q 295.22 111.29 332.00 100.36 Q 340.93 137.68 299.00 157.52 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 330.48 189.00 Q 350.32 147.07 387.64 156.00 Q 376.71 192.78 330.48 189.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 342.00 232.00 Q 380.15 205.61 408.00 232.00 Q 380.15 258.39 342.00 232.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 330.48 275.00 Q 376.71 271.22 387.64 308.00 Q 350.32 316.93 330.48 275.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 299.00 306.48 Q 340.93 326.32 332.00 363.64 Q 295.22 352.71 299.00 306.48 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 256.00 318.00 Q 282.39 356.15 256.00 384.00 Q 229.61 356.15 256.00 318.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 213.00 306.48 Q 216.78 352.71 180.00 363.64 Q 171.07 326.32 213.00 306.48 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 181.52 275.00 Q 161.68 316.93 124.36 308.00 Q 135.29 271.22 181.52 275.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 170.00 232.00 Q 131.85 258.39 104.00 232.00 Q 131.85 205.61 170.00 232.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 181.52 189.00 Q 135.29 192.78 124.36 156.00 Q 161.68 147.07 181.52 189.00 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+      <path d="M 213.00 157.52 Q 171.07 137.68 180.00 100.36 Q 216.78 111.29 213.00 157.52 Z" fill="url(#goldSoft)" opacity="0.92" stroke="#6E4614" stroke-width="2.5"/>
+  </g>
+
+  <!-- 2. Unified Hindu Temple Shikhara -->
+  <g id="temple-shikhara">
+    <!-- Kalasha Finial & Spire -->
+    <circle cx="256" cy="70" r="7" fill="url(#goldVertical)"/>
+    <path d="M 256 44 L 263 66 L 249 66 Z" fill="url(#goldVertical)"/>
+    <!-- Amalaka ribbed disc -->
+    <ellipse cx="256" cy="86" rx="22" ry="9" fill="url(#goldVertical)" stroke="#5B3710" stroke-width="2"/>
+    <!-- Curved Rekha-Prasada Shikhara tower -->
+    <path d="M 256 92 C 216 116, 184 186, 174 306 L 338 306 C 328 186, 296 116, 256 92 Z"
+          fill="url(#goldVertical)" stroke="#5B3710" stroke-width="2.5"/>
+    <!-- Urushringa stepped horizontal bands -->
+    <path d="M 226 128 Q 256 120 286 128" fill="none" stroke="#5B3710" stroke-width="3" opacity="0.45"/>
+    <path d="M 206 164 Q 256 152 306 164" fill="none" stroke="#5B3710" stroke-width="3" opacity="0.45"/>
+    <path d="M 192 204 Q 256 190 320 204" fill="none" stroke="#5B3710" stroke-width="3" opacity="0.45"/>
+    <!-- Side miniature spires (urushringas) -->
+    <path d="M 176 234 Q 160 264 156 308 L 194 308 L 194 242 Z" fill="url(#goldVertical)" stroke="#5B3710" stroke-width="2"/>
+    <path d="M 336 234 Q 352 264 356 308 L 318 308 L 318 242 Z" fill="url(#goldVertical)" stroke="#5B3710" stroke-width="2"/>
+    <!-- Gavaksha (sacred central arch) -->
+    <path d="M 256 184 C 212 198, 200 236, 200 306 L 312 306 C 312 236, 300 198, 256 184 Z"
+          fill="url(#vermilion)" opacity="1" stroke="url(#goldMain)" stroke-width="4.5"/>
+    <!-- 3. Pranav Om inside the temple arch -->
+    
+    <g transform="translate(256, 258) scale(0.92)">
+      <path d="M -27 -12 C -26 -24, -10 -29, -2 -20 C 4 -14, 0 -4, -9 -1 C 1 1, 7 12, 1 22 C -6 32, -25 32, -31 20 C -33 15, -31 10, -26 10 C -22 10, -21 15, -18 18 C -13 23, -5 20, -4 13 C -4 6, -12 2, -19 2 L -19 -5 C -12 -5, -7 -9, -8 -14 C -9 -20, -19 -19, -20 -11 Z" fill="url(#goldMain)" stroke="#5B3710" stroke-width="0.9"/>
+      <path d="M -1 6 C 7 1, 13 -6, 17 -1 C 21 5, 19 22, 11 26 C 6 28, 3 25, 5 20 C 7 16, 12 16, 12 10 C 12 5, 7 6, 1 11 Z" fill="url(#goldMain)" stroke="#5B3710" stroke-width="0.9"/>
+      <path d="M -6 -29 C 2 -23, 15 -24, 21 -31 C 19 -20, 4 -16, -6 -24 Z" fill="url(#goldMain)"/>
+      <circle cx="8" cy="-35" r="4.2" fill="url(#goldMain)"/>
+    </g>
+  </g>
+
+  <!-- 4. Open Ancient Scripture cradling the Shikhara -->
+  <g id="open-scripture">
+    <!-- Left unfolding page -->
+    <path d="M 256 322 C 210 300, 148 294, 96 312 L 82 368 C 142 352, 204 358, 256 382 Z"
+          fill="url(#ivoryPage)" opacity="1" stroke="url(#goldMain)" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Right unfolding page -->
+    <path d="M 256 322 C 302 300, 364 294, 416 312 L 430 368 C 370 352, 308 358, 256 382 Z"
+          fill="url(#ivoryPage)" opacity="1" stroke="url(#goldMain)" stroke-width="4.5" stroke-linejoin="round"/>
+    <!-- Subtle manuscript lines on open pages -->
+    
+    <path d="M 118 326 Q 178 314 234 332" fill="none" stroke="#5B3710" stroke-width="2.4" opacity="0.35"/>
+    <path d="M 112 342 Q 176 330 234 348" fill="none" stroke="#5B3710" stroke-width="2.4" opacity="0.30"/>
+    <path d="M 394 326 Q 334 314 278 332" fill="none" stroke="#5B3710" stroke-width="2.4" opacity="0.35"/>
+    <path d="M 400 342 Q 336 330 278 348" fill="none" stroke="#5B3710" stroke-width="2.4" opacity="0.30"/>
+    <!-- Central book spine -->
+    <path d="M 256 316 L 256 388" stroke="#5B3710" stroke-width="4" opacity="0.65"/>
+  </g>
+
+  <!-- 5. Ancient Pothi Manuscript Base -->
+  <g id="pothi-base">
+    <rect x="108" y="384" width="296" height="36" rx="10"
+          fill="url(#vermilion)" opacity="1" stroke="url(#goldMain)" stroke-width="4.5"/>
+    <!-- Traditional vertical cord bindings & lotus clasp -->
+    <rect x="158" y="384" width="12" height="36" fill="url(#goldMain)"/>
+    <rect x="342" y="384" width="12" height="36" fill="url(#goldMain)"/>
+    <circle cx="256" cy="402" r="10" fill="url(#goldMain)"/>
+    <circle cx="256" cy="402" r="4" fill="url(#vermilion)"/>
+  </g>
+</svg>

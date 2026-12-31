@@ -1,0 +1,68 @@
+import type { AudioTrack } from '@/types/models';
+
+export const OPENING_MANTRA = {
+  sanskrit: 'ॐ गं गणपतये नमः॥',
+  transliteration: 'oṁ gaṁ gaṇapataye namaḥ ||',
+  english: 'Salutations to Sri Ganesha, awakener of wisdom and remover of obstacles.',
+  hindi: 'विघ्नहर्ता और बुद्धि के स्वामी श्री गणेश को नमस्कार।',
+  pronunciationNote:
+    'Read softly as: "Om gam ga-ṇa-pa-ta-ye na-maḥ". Drop a human-reviewed recording into assets/audio/ganapati-mantra.mp3 (see assets/audio/README.md) to enable vocal recitation.',
+};
+
+export const AUDIO_TRACKS: AudioTrack[] = [
+  {
+    id: 'tanpura-drone',
+    title: 'Sacred Tanpura Drone (C♯)',
+    sanskritTitle: 'तानपूरा नाद',
+    subtitle: 'Peaceful instrumental backdrop for reading & meditation',
+    category: 'Ambient Drone',
+    durationSeconds: 12,
+    assetKey: 'tanpura',
+    status: 'original-instrumental',
+    sourceAttribution: 'Original synthesized instrumental audio bundled with PURANAH',
+    accentColor: '#D5A441',
+  },
+  {
+    id: 'temple-bell',
+    title: 'Brass Temple Bell (Ghanta)',
+    sanskritTitle: 'घण्टा नादः',
+    subtitle: 'Warm harmonic bell chime for opening reflection & Japa milestones',
+    category: 'Temple Bell',
+    durationSeconds: 5,
+    assetKey: 'bell',
+    status: 'original-instrumental',
+    sourceAttribution: 'Original synthesized harmonic chime bundled with PURANAH',
+    accentColor: '#F28C28',
+  },
+  {
+    id: 'ganapati-opening-mantra',
+    title: 'Opening Mantra — Ganapati Invocation',
+    sanskritTitle: 'ॐ गं गणपतये नमः॥',
+    subtitle: 'Chanted slot awaiting a licensed, human-reviewed vocal recording',
+    category: 'Opening Mantra',
+    durationSeconds: 6,
+    assetKey: null,
+    mantraText: OPENING_MANTRA.sanskrit,
+    transliteration: OPENING_MANTRA.transliteration,
+    meaning: OPENING_MANTRA.english,
+    status: 'awaiting-reviewed-recording',
+    sourceAttribution: 'Authenticity Policy: No synthetic voice is claimed as sacred chant.',
+    pronunciationNote: OPENING_MANTRA.pronunciationNote,
+    accentColor: '#A83216',
+  },
+  {
+    id: 'gayatri-study-guide',
+    title: 'Gayatri Mantra — Text & Cadence Guide',
+    sanskritTitle: 'गायत्री महामन्त्रः',
+    subtitle: 'Rigveda 3.62.10 · Guided reading & tanpura accompaniment',
+    category: 'Devotional Guide',
+    durationSeconds: 12,
+    assetKey: 'tanpura',
+    mantraText: 'ॐ भूर्भुवः स्वः। तत्सवितुर्वरेण्यं भर्गो देवस्य धीमहि। धियो यो नः प्रचोदयात्॥',
+    transliteration: 'oṁ bhūr bhuvaḥ svaḥ | tat savitur vareṇyaṁ bhargo devasya dhīmahi | dhiyo yo naḥ pracodayāt ||',
+    meaning: 'We meditate on the radiant light of the Divine Sun; may it illuminate our intellect.',
+    status: 'original-instrumental',
+    sourceAttribution: 'Accompanied by original tanpura drone; vocal slot ready for verified chant.',
+    accentColor: '#0E7C66',
+  },
+];

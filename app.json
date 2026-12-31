@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "PURANAH",
+    "slug": "puranah",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "puranah",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#32111D",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.puranah.wisdom",
+      "icon": "./assets/images/icon.png"
+    },
+    "android": {
+      "package": "app.puranah.wisdom",
+      "adaptiveIcon": {
+        "backgroundColor": "#32111D",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "PURANAH — Ancient Wisdom. Eternal Stories.",
+      "themeColor": "#32111D",
+      "backgroundColor": "#32111D"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-audio",
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#32111D",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 220
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": false
+    }
+  }
+}
