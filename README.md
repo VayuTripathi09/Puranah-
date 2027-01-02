@@ -1,8 +1,10 @@
 # PURANAH (पुराण)
 
-**Ancient Wisdom. Eternal Stories.**
+**Ancient Wisdom. Reimagined for Everyone.**
 
-A cross-platform React Native + Expo ecosystem for Hindu scriptures, Puranas, Vedic knowledge, interactive mythology storytelling, character exploration, devotional audio & 108-bead Japa practice, and a provider-independent AI study companion.
+A cross-platform React Native + Expo ecosystem for Hindu scriptures, Puranas, Vedic knowledge, interactive mythology storytelling, character exploration, devotional audio & 108-bead Japa practice, and a provider-independent scripture study AI assistant.
+
+> **Project status:** Active staged implementation. See [`DEVELOPMENT_PROGRESS.md`](./DEVELOPMENT_PROGRESS.md) for verified completed stages, reusable baseline modules, pending roadmap stages (Stages 2–13), test results, and required credentials/content.
 
 ---
 
@@ -29,10 +31,18 @@ A cross-platform React Native + Expo ecosystem for Hindu scriptures, Puranas, Ve
   - **Acharya AI Companion** (`/companion`): Provider-independent adapter (`demo`, `supabase-edge`, `fastapi-proxy`). Default grounded Demo Mode cites real bundled verses with zero private API keys in the client.
   - **Profile, Auth & Sync Queue** (`/profile`): Supabase Auth (or Offline Guest Mode), Theme switch (`Maroon Night` / `Warm Ivory` / `System`), Replay Intro, Sync Queue inspector & flush action.
 
+## Validation Commands
+
+```bash
+npx tsc --noEmit
+npx expo lint
+npx expo-doctor
+```
+
 ## Quick Start
 
 ```bash
-npm install
+npm ci
 copy .env.example .env
 npx expo start --web
 # or

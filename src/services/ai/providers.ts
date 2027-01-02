@@ -1,3 +1,4 @@
+import { APP_ENV } from '@/constants/env';
 import { CHARACTERS } from '@/data/characters';
 import { SCRIPTURES } from '@/data/scriptures';
 import { STORIES } from '@/data/stories';
@@ -25,8 +26,8 @@ export interface AIProviderAdapter {
   sendMessage: (ctx: AIRequestContext) => Promise<AIResponsePayload>;
 }
 
-const configuredMode = (process.env.EXPO_PUBLIC_AI_PROVIDER?.trim() ?? 'demo') as AIProviderType;
-const proxyUrl = process.env.EXPO_PUBLIC_AI_PROXY_URL?.trim() ?? '';
+const configuredMode: AIProviderType = APP_ENV.aiProvider;
+const proxyUrl = APP_ENV.aiProxyUrl;
 
 /**
  * Grounded offline Demo Mode engine.

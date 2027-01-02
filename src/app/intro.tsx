@@ -1,845 +1,592 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  AppState,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
-import { MorpankhFeather } from '@/components/brand/MorpankhFeather';
+import { router, useFocusEffect } from 'expo-router';
 import { PuranahLogo } from '@/components/brand/PuranahLogo';
-import { SacredDivider } from '@/components/brand/SacredOrnament';
-import { PuranahEmblem3D } from '@/components/three/PuranahEmblem3D';
-import { SacredButton } from '@/components/ui/SacredButton';
-import { OPENING_MANTRA } from '@/data/audio';
-import { SCRIPTURES } from '@/data/scriptures';
-import { playIntroAmbientSound, stopIntroAmbientSound } from '@/services/audio/engine';
+import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { usePuranahTheme } from '@/hooks/usePuranahTheme';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
-import { BRAND_COLORS, FONT_FAMILIES } from '@/theme';
+import { playIntroAmbientSound, stopIntroAmbientSound } from '@/services/audio/engine';
+import { FONT_FAMILIES as font } from '@/theme';
+import { advance, clamp, end, first, last, smooth } from '@/features/tour/path';
+import { exhibits, temples, templeImages } from '@/features/tour/temples';
 
-const INTRO_DURATION_MS = 9000;
-const SCENE_LABELS = ['Dawn', 'Emblem', 'Morpankh', 'Silk Reveal', 'Scriptures'];
+const Scene = lazy(() => import('@/features/tour/Scene'));
+const Home = lazy(() => import('@/features/home/HomeScreen'));
+const gold = '#ffda91';
+const ivory = '#fff7e5';
+const serif = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
+const icons = [
+  'flower-outline',
+  'flame-outline',
+  'book-outline',
+  'film-outline',
+  'leaf-outline',
+  'sunny-outline',
+] as const;
+const approach = [
+  'Ancient Wisdom. Reimagined for Everyone.',
+  'Explore sacred stories and Sanskrit verses.',
+  'Listen, read and test your knowledge.',
+  'Your journey through eternal wisdom begins.',
+];
 
-interface ParticleSpec {
-  id: number;
-  xPct: number;
-  yPct: number;
-  size: number;
-  alpha: number;
-  drift: number;
+class PosterFallback extends React.Component<
+  React.PropsWithChildren<{ onFail: () => void }>,
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
-function GoldenParticle({ spec }: { spec: ParticleSpec }) {
-  const y = useSharedValue(0);
-  const o = useSharedValue(spec.alpha * 0.4);
-
-  useEffect(() => {
-    y.value = withRepeat(
-      withSequence(
-        withTiming(-spec.drift, { duration: 2400 + spec.id * 110, easing: Easing.inOut(Easing.sin) }),
-        withTiming(spec.drift * 0.5, { duration: 2400 + spec.id * 110, easing: Easing.inOut(Easing.sin) })
-      ),
-      -1,
-      true
-    );
-    o.value = withRepeat(
-      withSequence(
-        withTiming(spec.alpha, { duration: 1500 + spec.id * 90 }),
-        withTiming(spec.alpha * 0.25, { duration: 1500 + spec.id * 90 })
-      ),
-      -1,
-      true
-    );
-  }, [y, o, spec]);
-
-  const animStyle = useAnimatedStyle(() => ({
-    opacity: o.value,
-    transform: [{ translateY: y.value }],
-  }));
-
+function Control({
+  label,
+  onPress,
+  icon,
+  text,
+}: {
+  label: string;
+  onPress: () => void;
+  icon: keyof typeof Ionicons.glyphMap;
+  text?: string;
+}) {
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[
-        {
-          position: 'absolute',
-          left: `${spec.xPct}%`,
-          top: `${spec.yPct}%`,
-          width: spec.size,
-          height: spec.size,
-          borderRadius: spec.size / 2,
-          backgroundColor: spec.id % 3 === 0 ? BRAND_COLORS.warmIvory : BRAND_COLORS.templeGold,
-        },
-        animStyle,
-      ]}
-    />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.control, !!text && s.pill, pressed && s.pressed]}
+    >
+      {text && <Text style={s.buttonText}>{text}</Text>}
+      <Ionicons name={icon} size={text ? 16 : 19} color={ivory} />
+    </Pressable>
   );
 }
 
-/**
- * PHASE 4 — 7–9 Second Choreographed Cinematic Opening Experience
- * Scene 1 (0–1.0s): Dark maroon + golden particles + light + gentle instrumental audio
- * Scene 2 (1.0–3.1s): Animated 3D PURANAH emblem emerging & unfolding
- * Scene 3 (3.0–4.6s): PURANAH / पुराण wordmark + animated Krishna Morpankh feather
- * Scene 4 (4.6–6.9s): Sacred red silk cloth reveal parting smoothly from the center
- * Scene 5 (6.8–9.0s): 8 ancient scriptures emerge around the central emblem -> Welcome
- */
-export default function CinematicIntroScreen() {
-  const router = useRouter();
+export default function Intro() {
+  const [day, setDay] = useState(() => new Date().getDay());
+  const t = temples[day];
+  const rooms = exhibits(t);
   const { width, height } = useWindowDimensions();
-  const markIntroSeen = usePreferencesStore((s) => s.markIntroSeen);
-  const hasCompletedOnboarding = usePreferencesStore((s) => s.hasCompletedOnboarding);
-  const introSoundEnabled = usePreferencesStore((s) => s.introSoundEnabled);
-  const setIntroSoundEnabled = usePreferencesStore((s) => s.setIntroSoundEnabled);
-  const alwaysShowIntro = usePreferencesStore((s) => s.alwaysShowIntro);
-  const setAlwaysShowIntro = usePreferencesStore((s) => s.setAlwaysShowIntro);
+  const inset = useSafeAreaInsets();
+  const wide = width >= height;
+  const small = height < 520;
+  const edge = wide ? Math.min(width * 0.055, 96) : 20;
+  const { isDark } = usePuranahTheme();
+  const { setThemeMode, markIntroSeen, introSoundEnabled, setIntroSoundEnabled } =
+    usePreferencesStore();
+  const reduced = useReducedMotion();
+  const [active, setActive] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [muted, setMuted] = useState(Platform.OS === 'web' || !introSoundEnabled);
+  const [stage, setStage] = useState(0);
+  const [picker, setPicker] = useState(false);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const target = useRef(0);
+  const position = useRef(0);
+  const ending = useRef(false);
+  const [fade] = useState(() => new Animated.Value(1));
+  const [poster] = useState(() => new Animated.Value(1));
+  const [copy] = useState(() => new Animated.Value(1));
+  const [progress] = useState(() => new Animated.Value(0));
+  // Keep the travel distance fixed for this visit. Changing it mid-rotation
+  // can clamp the native offset to the new end before JS restores the pose.
+  const [range] = useState(() => Math.max(width, height) * 7);
+  const room = stage >= first && stage <= last ? rooms[stage - first] : undefined;
+  const vista = stage > last;
+  const still = reduced || failed || !ready;
 
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [soundActive, setSoundActive] = useState(false);
-  const startTimeRef = useRef<number>(Date.now());
-  const offsetMsRef = useRef<number>(0);
-  const completedRef = useRef(false);
-
-  const featuredBooks = useMemo(() => SCRIPTURES.filter((s) => s.featuredInIntro), []);
-
-  const particles = useMemo<ParticleSpec[]>(
-    () =>
-      Array.from({ length: 24 }, (_, i) => ({
-        id: i,
-        xPct: ((i * 37 + 11) % 92) + 4,
-        yPct: ((i * 23 + 7) % 88) + 6,
-        size: i % 4 === 0 ? 5 : i % 2 === 0 ? 3.5 : 2.5,
-        alpha: 0.45 + ((i * 13) % 5) * 0.11,
-        drift: 14 + (i % 4) * 8,
-      })),
-    []
-  );
-
-  // Scene index calculation
-  const scene =
-    elapsedMs < 1000
-      ? 1
-      : elapsedMs < 3100
-        ? 2
-        : elapsedMs < 4700
-          ? 3
-          : elapsedMs < 6900
-            ? 4
-            : 5;
-
-  const canSkip = elapsedMs >= 950;
-  const assemblyProgress = Math.min(1, Math.max(0, (elapsedMs - 950) / 1850));
-  const silkOpenProgress = Math.min(1, Math.max(0, (elapsedMs - 5100) / 1600));
-  const clothEase = 1 - Math.pow(1 - silkOpenProgress, 3);
-  const curtainShift = clothEase * (width * 0.62);
-
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    const timer = setInterval(() => {
-      const next = offsetMsRef.current + (Date.now() - startTimeRef.current);
-      if (next >= INTRO_DURATION_MS) {
-        setElapsedMs(INTRO_DURATION_MS);
-        clearInterval(timer);
-      } else {
-        setElapsedMs(next);
-      }
-    }, 50);
-
-    return () => {
-      clearInterval(timer);
-      stopIntroAmbientSound();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (introSoundEnabled && Platform.OS !== 'web') {
-      playIntroAmbientSound(true);
-      setSoundActive(true);
-    }
-    return () => stopIntroAmbientSound();
-  }, [introSoundEnabled]);
-
-  const finishIntro = useCallback(() => {
-    if (completedRef.current) return;
-    completedRef.current = true;
+  const finish = useCallback(() => {
+    if (ending.current) return;
+    ending.current = true;
     stopIntroAmbientSound();
     markIntroSeen();
-    if (hasCompletedOnboarding) {
-      router.replace('/(tabs)');
-    } else {
-      router.replace('/onboarding');
+    router.replace('/(tabs)');
+  }, [markIntroSeen]);
+
+  useFocusEffect(
+    useCallback(() => {
+      setActive(AppState.currentState !== 'background');
+      const sub = AppState.addEventListener('change', (v) => setActive(v === 'active'));
+      return () => {
+        sub.remove();
+        setActive(false);
+      };
+    }, []),
+  );
+
+  useEffect(() => {
+    if (!active || muted) return;
+    playIntroAmbientSound(true);
+    return stopIntroAmbientSound;
+  }, [active, muted]);
+
+  useEffect(() => {
+    if (!active) return;
+    let id = 0,
+      previous = 0,
+      speed = 0,
+      prior = -1;
+    function tick(time: number) {
+      const goal = target.current;
+      if (position.current !== goal || prior < 0) {
+        const next = reduced
+          ? { position: goal, velocity: 0 }
+          : advance(position.current, speed, goal, previous ? (time - previous) / 1000 : 0);
+        const p = (position.current = next.position);
+        speed = next.velocity;
+        const step = Math.min(10, Math.round(p));
+        if (prior !== step) setStage(step);
+        prior = step;
+        copy.setValue(still || p > 9.92 ? 1 : 1 - smooth((Math.abs(p - step) - 0.25) / 0.25));
+        poster.setValue(still ? 1 : 1 - smooth((p - 0.08) / 0.48));
+        progress.setValue(p / end);
+        fade.setValue(reduced || goal < end ? 1 : 1 - smooth((p - 10.54) / 0.46));
+        if (p === end) {
+          finish();
+          return;
+        }
+      }
+      previous = time;
+      id = requestAnimationFrame(tick);
     }
-  }, [markIntroSeen, hasCompletedOnboarding, router]);
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [active, finish, still, reduced, copy, fade, progress, poster]);
 
-  const toggleSound = () => {
-    const next = !introSoundEnabled;
-    setIntroSoundEnabled(next);
-    if (next) {
-      playIntroAmbientSound(true);
-      setSoundActive(true);
-    } else {
-      stopIntroAmbientSound();
-      setSoundActive(false);
-    }
-  };
+  function jump(p: number) {
+    setPicker(false);
+    target.current = p;
+    position.current = p;
+    // Keep the scroll position authoritative even when a shortcut is used.
+    scroll.current?.scrollTo({ y: (p / end) * range, animated: false });
+    setStage(p);
+    copy.setValue(1);
+    poster.setValue(still || p === 0 ? 1 : 0);
+    progress.setValue(p / end);
+    fade.setValue(1);
+  }
 
-  const jumpToScene = (targetScene: number) => {
-    const targets = [0, 200, 2200, 3800, 5600, 8200];
-    const targetMs = targets[targetScene] ?? 0;
-    offsetMsRef.current = targetMs;
-    startTimeRef.current = Date.now();
-    setElapsedMs(targetMs);
-  };
-
-  const replayIntro = () => {
-    offsetMsRef.current = 0;
-    startTimeRef.current = Date.now();
-    setElapsedMs(0);
-    if (introSoundEnabled) {
-      playIntroAmbientSound(true);
-      setSoundActive(true);
-    }
-  };
-
-  const emblemSize = Math.min(280, Math.min(width * 0.66, height * 0.34));
-  const bookOrbitRadius = Math.min(168, width * 0.36);
-
+  const horizontal = { left: edge + inset.left, right: edge + inset.right };
+  const railBottom = inset.bottom + (small ? 6 : 22);
+  const titleSize = small ? 34 : wide ? Math.min(width * 0.055, 94) : Math.min(width * 0.112, 60);
+  const heading =
+    room?.name ??
+    (vista
+      ? 'Carry it with you'
+      : stage === 0
+        ? t.name
+        : stage === 1
+          ? t.god
+          : stage === 2
+            ? 'Sacred learning'
+            : 'Step inside');
+  const subtitle = room?.copy ?? (vista ? 'Return to your daily shloka.' : approach[stage]);
+  const scale = wide
+    ? Math.max(height, (width * 0.78) / 1.78)
+    : Math.min(height * 0.57, width * 1.04);
+  const picture = room
+    ? Math.min(width * (wide ? 0.45 : 0.85), height * (wide ? 0.65 : 0.37))
+    : scale;
   return (
-    <View style={styles.root}>
-      <LinearGradient
-        colors={['#1A060D', BRAND_COLORS.deepMaroon, '#431521', '#1D0710']}
-        locations={[0, 0.35, 0.72, 1]}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Ambient golden particles (present across Scenes 1–5) */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        {particles.map((p) => (
-          <GoldenParticle key={p.id} spec={p} />
-        ))}
-      </View>
-
-      {/* Radial golden aura emerging from the center */}
-      <View
-        pointerEvents="none"
-        style={[
-          styles.centerAura,
-          {
-            width: emblemSize * (scene === 1 ? 1.15 : 1.55),
-            height: emblemSize * (scene === 1 ? 1.15 : 1.55),
-            borderRadius: emblemSize,
-            opacity: scene === 1 ? Math.min(0.65, elapsedMs / 900) : 0.45,
-          },
-        ]}
-      />
-
-      <SafeAreaView style={styles.safeArea}>
-        {/* Top Control Bar: Sound Toggle & Skip Intro */}
-        <View style={styles.topBar}>
-          <Pressable
-            onPress={toggleSound}
-            accessibilityRole="button"
-            accessibilityLabel={introSoundEnabled ? 'Mute intro audio' : 'Enable intro audio'}
-            style={styles.pillBtn}
-          >
-            <Ionicons
-              name={introSoundEnabled ? (soundActive ? 'volume-high' : 'volume-medium') : 'volume-mute'}
-              size={16}
-              color={BRAND_COLORS.templeGold}
+    <View style={s.root}>
+      {vista && !reduced && (
+        <View
+          pointerEvents="none"
+          aria-hidden
+          importantForAccessibility="no-hide-descendants"
+          style={StyleSheet.absoluteFill}
+        >
+          <Suspense fallback={null}>
+            <Home />
+          </Suspense>
+        </View>
+      )}
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: fade }]}>
+        {!failed && !reduced && (
+          <PosterFallback onFail={() => setFailed(true)}>
+            <Suspense fallback={null}>
+              <Scene
+                key={day}
+                day={day}
+                dark={isDark}
+                active={active}
+                position={position}
+                onReady={() => setReady(true)}
+                onFail={() => setFailed(true)}
+              />
+            </Suspense>
+          </PosterFallback>
+        )}
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, { opacity: poster, backgroundColor: '#080f21' }]}
+        >
+          {room && (
+            <Image
+              source={templeImages[day]}
+              style={[StyleSheet.absoluteFill, { opacity: 0.36 }]}
+              blurRadius={30}
             />
-            <Text style={styles.pillText}>
-              {introSoundEnabled ? 'Sound On' : 'Muted'}
-            </Text>
-          </Pressable>
-
-          <View style={styles.topRight}>
-            {canSkip && (
-              <Pressable
-                onPress={finishIntro}
-                accessibilityRole="button"
-                accessibilityLabel="Skip Intro"
-                style={[styles.pillBtn, styles.skipBtn]}
-              >
-                <Text style={[styles.pillText, { color: BRAND_COLORS.warmIvory }]}>Skip Intro</Text>
-                <Ionicons name="arrow-forward" size={14} color={BRAND_COLORS.warmIvory} />
-              </Pressable>
+          )}
+          <View
+            style={{
+              position: 'absolute',
+              width: room ? picture : scale * 1.79,
+              height: picture,
+              left: width * (wide ? 0.69 : 0.5) - (room ? picture / 2 : scale * 0.895),
+              top: height * (wide ? 0.5 : 0.36) - picture / 2,
+            }}
+          >
+            <Image
+              source={room?.image ?? templeImages[vista ? 7 : day]}
+              style={StyleSheet.absoluteFill}
+              contentFit="cover"
+            />
+            {!room && (
+              <>
+                <LinearGradient
+                  colors={['#080f21', '#080f2100', '#080f2100', '#080f21']}
+                  locations={[0, 0.22, 0.86, 1]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={StyleSheet.absoluteFill}
+                />
+                <LinearGradient
+                  colors={['#080f21', '#080f2100', '#080f2100', '#080f21']}
+                  locations={[0, 0.14, 0.76, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+              </>
             )}
           </View>
-        </View>
-
-        {/* Central Choreography Stage */}
-        <View style={styles.stage}>
-          {/* SCENE 1: Sacred Opening Light & Mantra */}
-          {scene === 1 && (
-            <View style={styles.sceneBlock}>
-              <View style={styles.dawnCore}>
-                <View style={styles.dawnStar} />
-              </View>
-              <Text style={styles.mantraDevanagari}>{OPENING_MANTRA.sanskrit}</Text>
-              <Text style={styles.mantraSub}>{OPENING_MANTRA.transliteration}</Text>
-            </View>
+          {!isDark && (
+            <LinearGradient
+              style={StyleSheet.absoluteFill}
+              colors={['#ffb25455', '#ffab4822', '#39150877']}
+            />
           )}
-
-          {/* SCENE 2: Live 3D Metallic Gold PURANAH Emblem */}
-          {scene === 2 && (
-            <View style={styles.sceneBlock}>
-              <View style={styles.emblemStage}>
-                <PuranahEmblem3D
-                  size={emblemSize}
-                  assemblyProgress={assemblyProgress}
-                  autoRotate
-                  lightingPreset="temple"
-                />
-              </View>
-              <Text style={styles.sceneCaption}>
-                Temple Shikhara · Lotus Mandala · Pranav Om · Ancient Pothi
+        </Animated.View>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <LinearGradient
+            colors={['#050816a6', 'transparent', 'transparent', '#050711ed']}
+            locations={[0, 0.17, wide ? 0.77 : 0.52, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <LinearGradient
+            colors={['#070b19fa', '#080c1eab', 'transparent']}
+            locations={[0, 0.49, 1]}
+            start={wide ? { x: 0, y: 0 } : { x: 0, y: 1 }}
+            end={wide ? { x: 0.57, y: 0 } : { x: 0, y: 0.52 }}
+            style={StyleSheet.absoluteFill}
+          />
+        </View>
+        <ScrollView
+          ref={scroll}
+          style={StyleSheet.absoluteFill}
+          accessibilityLabel="Scroll through the temple"
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          bounces={false}
+          onScroll={({ nativeEvent: e }) => {
+            const p = e.contentOffset.y >= range - 1 ? end : clamp(e.contentOffset.y / range) * end;
+            target.current = reduced && p < end ? Math.min(10, Math.round(p)) : p;
+          }}
+        >
+          <View style={{ height: range + height }} />
+        </ScrollView>
+        <View
+          pointerEvents="box-none"
+          style={[s.row, horizontal, { position: 'absolute', top: inset.top + (small ? 6 : 18) }]}
+        >
+          <Pressable
+            accessibilityLabel="Choose a weekday temple"
+            accessibilityRole="button"
+            onPress={() => setPicker(!picker)}
+            style={s.row}
+          >
+            <PuranahLogo size={40} variant="icon" />
+            {width >= 375 && (
+              <Text style={[s.brand, width < 460 && { fontSize: 14, letterSpacing: 1 }]}>
+                PURANAH
+              </Text>
+            )}
+            <Ionicons name="chevron-down" size={15} color={gold} />
+          </Pressable>
+          <View style={{ flex: 1 }} pointerEvents="none" />
+          <Control
+            icon={muted ? 'volume-mute-outline' : 'volume-high-outline'}
+            label={muted ? 'Play sound' : 'Mute sound'}
+            onPress={() => {
+              setIntroSoundEnabled(muted);
+              setMuted(!muted);
+            }}
+          />
+          <Control
+            icon={isDark ? 'sunny-outline' : 'moon-outline'}
+            label={isDark ? 'Switch to dawn' : 'Switch to dusk'}
+            onPress={() => setThemeMode(isDark ? 'light' : 'dark')}
+          />
+          <Control
+            icon="arrow-forward"
+            text={width < 460 ? 'Skip' : 'Skip to Home'}
+            label="Skip to Home"
+            onPress={finish}
+          />
+        </View>
+        <Animated.View
+          pointerEvents="box-none"
+          style={[
+            s.caption,
+            {
+              opacity: copy,
+              left: horizontal.left,
+              width: wide ? width * 0.41 : width - horizontal.left - horizontal.right,
+            },
+            wide
+              ? { top: height * 0.16, height: height * 0.65, justifyContent: 'center' }
+              : { bottom: railBottom + 64 },
+          ]}
+        >
+          <View pointerEvents="none" style={{ gap: small ? 6 : 12 }}>
+            <View style={s.row}>
+              <View style={s.line} />
+              <Text style={s.label}>
+                {room
+                  ? '0' + (stage - first + 1) + '  /  06     •     ' + t.vara
+                  : vista
+                    ? 'THE RETURN'
+                    : t.day + '   •   ' + t.vara + '   /   ' + t.god}
               </Text>
             </View>
-          )}
-
-          {/* SCENE 3: Wordmark + Animated Krishna Morpankh Feather */}
-          {scene === 3 && (
-            <View style={styles.sceneBlock}>
-              <View style={styles.morpankhWrap}>
-                <MorpankhFeather active={scene === 3} width={236} height={116} />
-              </View>
-              <Text style={styles.wordmarkEn}>PURANAH</Text>
-              <Text style={styles.wordmarkHi}>पुराण</Text>
-              <SacredDivider width={210} color={BRAND_COLORS.templeGold} opacity={0.75} />
-              <Text style={styles.tagline}>Ancient Wisdom. Eternal Stories.</Text>
-            </View>
-          )}
-
-          {/* SCENE 4: Sacred Red Silk Cloth Reveal */}
-          {scene === 4 && (
-            <View style={[styles.sceneBlock, styles.silkContainer]}>
-              {/* Revealed glowing scripture core underneath */}
-              <View style={styles.revealedCore}>
-                <PuranahLogo size={118} variant="color" />
-                <Text style={styles.revealTitle}>Sacred Treasury Revealed</Text>
-                <Text style={styles.revealSub}>
-                  Vedas · Puranas · Itihasa · Upanishads
+            <Text
+              adjustsFontSizeToFit
+              numberOfLines={2}
+              style={{
+                fontFamily: serif,
+                fontSize: titleSize,
+                lineHeight: titleSize * 1.05,
+                color: ivory,
+                letterSpacing: -0.9,
+              }}
+            >
+              {heading}
+            </Text>
+            {stage === 0 && (
+              <View style={s.row}>
+                <Ionicons name="location-outline" size={15} color={gold} />
+                <Text style={s.place}>
+                  {t.place} · {t.weather}
                 </Text>
               </View>
-
-              {/* Left Silk Curtain Panel */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.silkCurtain,
-                  styles.silkLeft,
-                  {
-                    width: width * 0.52,
-                    transform: [{ translateX: -curtainShift }],
-                  },
-                ]}
-              >
-                <Image
-                  source={require('@/assets/images/sacred-silk-cloth.jpg')}
-                  style={[styles.silkImage, { width: width * 1.04 }]}
-                  contentFit="cover"
-                />
-                <View style={[styles.zariEdge, styles.zariRight]} />
-              </Animated.View>
-
-              {/* Right Silk Curtain Panel */}
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.silkCurtain,
-                  styles.silkRight,
-                  {
-                    width: width * 0.52,
-                    transform: [{ translateX: curtainShift }],
-                  },
-                ]}
-              >
-                <Image
-                  source={require('@/assets/images/sacred-silk-cloth.jpg')}
-                  style={[styles.silkImage, { width: width * 1.04, left: -width * 0.52 }]}
-                  contentFit="cover"
-                />
-                <View style={[styles.zariEdge, styles.zariLeft]} />
-              </Animated.View>
-
-              {/* Glowing saffron light spilling through the parting seam */}
-              <View
-                pointerEvents="none"
-                style={[
-                  styles.seamGlow,
-                  {
-                    opacity: Math.max(0.1, 1 - clothEase * 0.85),
-                    width: 14 + clothEase * 90,
-                  },
-                ]}
-              />
-            </View>
-          )}
-
-          {/* SCENE 5: 8 Sacred Scriptures Emerge Around Central Emblem */}
-          {scene === 5 && (
-            <View style={styles.sceneBlock}>
-              <View style={[styles.orbitBox, { width: bookOrbitRadius * 2 + 110, height: 320 }]}>
-                <View style={styles.orbitCenter}>
-                  <Image
-                    source={require('@/assets/brand/puranah-logo-3d.png')}
-                    style={{ width: 120, height: 120, borderRadius: 28 }}
-                    contentFit="contain"
-                  />
-                </View>
-
-                {featuredBooks.map((book, idx) => {
-                  const angle = (idx / featuredBooks.length) * Math.PI * 2 - Math.PI / 2;
-                  const rx = Math.min(bookOrbitRadius, 152);
-                  const ry = 114;
-                  const appearAt = 6850 + idx * 140;
-                  const visible = elapsedMs >= appearAt;
-                  const bx = Math.cos(angle) * rx;
-                  const by = Math.sin(angle) * ry;
-
-                  return (
-                    <View
-                      key={book.id}
-                      style={[
-                        styles.floatingBook,
-                        {
-                          transform: [
-                            { translateX: bx },
-                            { translateY: by },
-                            { scale: visible ? 1 : 0.45 },
-                          ],
-                          opacity: visible ? 1 : 0,
-                          borderColor: BRAND_COLORS.templeGold,
-                          backgroundColor: book.accentColor,
-                        },
-                      ]}
-                    >
-                      <Text style={styles.floatingBookText} numberOfLines={2}>
-                        {book.title}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-
-              <Text style={styles.welcomeHeading}>Welcome to PURANAH</Text>
-              <Text style={styles.welcomeSub}>
-                Your journey through eternal wisdom begins.
-              </Text>
-
-              <View style={styles.ctaRow}>
-                <SacredButton
-                  label={hasCompletedOnboarding ? 'Enter Sanctuary' : 'Begin Your Journey'}
-                  icon="sparkles"
-                  onPress={finishIntro}
-                  style={styles.ctaBtn}
-                />
-                <Pressable onPress={replayIntro} style={styles.replayLink}>
-                  <Ionicons name="refresh" size={14} color={BRAND_COLORS.mutedGold} />
-                  <Text style={styles.replayText}>Replay Opening</Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-        </View>
-
-        {/* Bottom Progress, Interactive Scene Stepper & Mantra Preference */}
-        <View style={styles.footer}>
-          <View style={styles.sceneStepper}>
-            {SCENE_LABELS.map((label, idx) => {
-              const sNum = idx + 1;
-              const isActive = scene === sNum;
-              return (
-                <Pressable
-                  key={label}
-                  onPress={() => jumpToScene(sNum)}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Jump to scene ${sNum}: ${label}`}
-                  style={[styles.sceneDotWrap, isActive && styles.sceneDotActiveWrap]}
-                >
-                  <View
-                    style={[
-                      styles.sceneDot,
-                      {
-                        backgroundColor: isActive
-                          ? BRAND_COLORS.templeGold
-                          : 'rgba(255, 241, 214, 0.28)',
-                      },
-                    ]}
-                  />
-                  <Text
-                    style={[
-                      styles.sceneLabel,
-                      isActive && { color: BRAND_COLORS.warmIvory },
-                    ]}
-                  >
-                    {label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            )}
+            <Text style={[s.body, small && { fontSize: 13, lineHeight: 18 }]}>{subtitle}</Text>
           </View>
-
-          <View style={styles.progressTrack}>
-            <View
-              style={[
-                styles.progressFill,
-                { width: `${Math.min(100, (elapsedMs / INTRO_DURATION_MS) * 100)}%` },
-              ]}
-            />
-          </View>
-
           <Pressable
-            onPress={() => setAlwaysShowIntro(!alwaysShowIntro)}
-            style={styles.prefRow}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: alwaysShowIntro }}
+            accessibilityRole="button"
+            onPress={() => (room ? router.push(room.href) : vista ? finish() : jump(first))}
+            style={({ pressed }) => [s.action, pressed && s.pressed]}
           >
             <Ionicons
-              name={alwaysShowIntro ? 'checkbox' : 'square-outline'}
-              size={15}
-              color={BRAND_COLORS.mutedGold}
+              name={
+                room
+                  ? 'arrow-forward-circle-outline'
+                  : vista
+                    ? 'home-outline'
+                    : 'arrow-down-circle-outline'
+              }
+              size={22}
+              color={gold}
             />
-            <Text style={styles.prefText}>
-              Play cinematic opening every time (otherwise replay anytime in Settings)
+            <Text style={s.link}>
+              {room?.action ??
+                (vista ? 'Enter Home' : reduced ? 'Visit first room' : 'Scroll to explore')}
             </Text>
           </Pressable>
+        </Animated.View>
+        <View
+          pointerEvents="box-none"
+          style={[
+            s.row,
+            horizontal,
+            { position: 'absolute', bottom: railBottom, justifyContent: 'space-between' },
+          ]}
+        >
+          <View style={[s.row, { gap: 0 }]}>
+            {rooms.map((item, i) => (
+              <Pressable
+                key={item.name}
+                accessibilityRole="button"
+                accessibilityLabel={'Room ' + (i + 1) + ' · ' + item.name}
+                accessibilityState={{ selected: i + first === stage }}
+                onPress={() => jump(i + first)}
+                style={({ pressed }) => [
+                  s.stop,
+                  {
+                    width: Math.min(56, (width - horizontal.left - horizontal.right - 60) / 6),
+                    borderColor: i + first === stage ? gold : '#ffffff45',
+                  },
+                  pressed && s.pressed,
+                ]}
+              >
+                <Ionicons name={icons[i]} size={20} color={i + first === stage ? gold : ivory} />
+              </Pressable>
+            ))}
+          </View>
+          <Control
+            icon={vista ? 'home-outline' : 'chevron-down'}
+            label={vista ? 'Go Home' : 'Next stop'}
+            text={
+              wide
+                ? vista
+                  ? 'Home'
+                  : stage < first
+                    ? 'Darshan'
+                    : stage === last
+                      ? 'The return'
+                      : rooms[stage - first + 1]?.name
+                : undefined
+            }
+            onPress={() => (vista ? finish() : jump(stage < first ? first : stage + 1))}
+          />
         </View>
-      </SafeAreaView>
+        <Animated.View
+          style={[
+            s.progress,
+            { width: progress.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
+          ]}
+        />
+        {picker && (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: '#020512aa' }]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Close temple menu"
+              style={StyleSheet.absoluteFill}
+              onPress={() => setPicker(false)}
+            />
+            <ScrollView
+              style={[
+                s.menu,
+                {
+                  left: horizontal.left,
+                  top: inset.top + 12,
+                  maxHeight: height - inset.top - inset.bottom - 26,
+                  width: Math.min(365, width - 2 * edge),
+                },
+              ]}
+            >
+              {temples.map((x) => (
+                <Pressable
+                  key={x.day}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: day === x.id }}
+                  style={s.choice}
+                  onPress={() => {
+                    if (day !== x.id) setReady(false);
+                    setDay(x.id);
+                    jump(0);
+                  }}
+                >
+                  <Image
+                    source={templeImages[x.id]}
+                    style={{ width: 56, height: 44, borderRadius: 6 }}
+                  />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.place}>
+                      {x.day} · {x.god}
+                    </Text>
+                    <Text style={s.buttonText}>{x.name}</Text>
+                  </View>
+                  {day === x.id && <Ionicons name="checkmark" size={18} color={gold} />}
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </Animated.View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: BRAND_COLORS.maroonObsidian,
-    overflow: 'hidden',
-  },
-  safeArea: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  centerAura: {
-    position: 'absolute',
-    alignSelf: 'center',
-    top: '28%',
-    backgroundColor: 'rgba(242, 140, 40, 0.16)',
-  },
-  topBar: {
-    flexDirection: 'row',
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#170914', overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  control: {
+    borderRadius: 28,
+    height: 44,
+    minWidth: 44,
     alignItems: 'center',
-    justifyContent: 'space-between',
-    zIndex: 20,
-  },
-  topRight: {
+    justifyContent: 'center',
     flexDirection: 'row',
-    alignItems: 'center',
     gap: 8,
-  },
-  pillBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(213, 164, 65, 0.45)',
-    backgroundColor: 'rgba(30, 8, 16, 0.65)',
+    borderColor: '#fff2d155',
+    backgroundColor: '#0a08174d',
   },
-  skipBtn: {
-    backgroundColor: 'rgba(168, 50, 22, 0.55)',
-    borderColor: BRAND_COLORS.templeGold,
-  },
-  pillText: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
-    fontSize: 12,
-    color: BRAND_COLORS.mutedGold,
-  },
-  stage: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sceneBlock: {
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dawnCore: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    backgroundColor: 'rgba(213, 164, 65, 0.2)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 28,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 241, 214, 0.3)',
-  },
-  dawnStar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: BRAND_COLORS.warmIvory,
-    shadowColor: BRAND_COLORS.saffron,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.9,
-    shadowRadius: 24,
-  },
-  mantraDevanagari: {
-    fontFamily: FONT_FAMILIES.sanskritBold,
-    fontSize: 28,
-    lineHeight: 44,
-    color: BRAND_COLORS.warmIvory,
-    textAlign: 'center',
-  },
-  mantraSub: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 14,
-    color: BRAND_COLORS.mutedGold,
-    marginTop: 6,
-    letterSpacing: 0.6,
-  },
-  emblemStage: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  sceneCaption: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 12,
-    letterSpacing: 0.8,
-    color: BRAND_COLORS.mutedGold,
-    textAlign: 'center',
-    paddingHorizontal: 20,
-  },
-  morpankhWrap: {
-    marginBottom: -12,
-    zIndex: 4,
-  },
-  wordmarkEn: {
-    fontFamily: FONT_FAMILIES.sansExtraBold,
-    fontSize: 44,
-    letterSpacing: 8,
-    color: BRAND_COLORS.templeGold,
-    textAlign: 'center',
-  },
-  wordmarkHi: {
-    fontFamily: FONT_FAMILIES.sanskritBold,
-    fontSize: 32,
-    lineHeight: 48,
-    color: BRAND_COLORS.warmIvory,
-    marginTop: 2,
-  },
-  tagline: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 15,
-    color: BRAND_COLORS.lightSaffron,
-    letterSpacing: 0.9,
-    marginTop: 4,
-  },
-  silkContainer: {
-    flex: 1,
-    minHeight: 380,
-    width: '100%',
-    borderRadius: 24,
-    overflow: 'hidden',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: 'rgba(213, 164, 65, 0.35)',
-  },
-  revealedCore: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  revealTitle: {
-    fontFamily: FONT_FAMILIES.sansBold,
-    fontSize: 22,
-    color: BRAND_COLORS.warmIvory,
-    marginTop: 14,
-    textAlign: 'center',
-  },
-  revealSub: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 13,
-    color: BRAND_COLORS.mutedGold,
-    marginTop: 6,
-    letterSpacing: 0.6,
-  },
-  silkCurtain: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    overflow: 'hidden',
-  },
-  silkLeft: { left: 0 },
-  silkRight: { right: 0 },
-  silkImage: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    height: '100%',
-  },
-  zariEdge: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    width: 6,
-    backgroundColor: BRAND_COLORS.templeGold,
-  },
-  zariRight: { right: 0 },
-  zariLeft: { left: 0 },
-  seamGlow: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    alignSelf: 'center',
-    backgroundColor: 'rgba(242, 140, 40, 0.35)',
-  },
-  orbitBox: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    marginBottom: 8,
-  },
-  orbitCenter: {
-    width: 132,
-    height: 132,
-    borderRadius: 66,
-    backgroundColor: 'rgba(50, 17, 29, 0.85)',
-    borderWidth: 1.5,
-    borderColor: BRAND_COLORS.templeGold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  floatingBook: {
-    position: 'absolute',
-    width: 92,
-    minHeight: 42,
-    paddingHorizontal: 8,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  floatingBookText: {
-    fontFamily: FONT_FAMILIES.sansSemiBold,
+  pressed: { backgroundColor: '#cc873078' },
+  pill: { paddingHorizontal: 15 },
+  buttonText: { fontFamily: font.sansSemiBold, color: ivory, fontSize: 13 },
+  brand: { fontFamily: serif, color: ivory, fontSize: 17, letterSpacing: 2 },
+  caption: { position: 'absolute', alignItems: 'flex-start' },
+  label: {
     fontSize: 10.5,
-    lineHeight: 13,
-    color: BRAND_COLORS.cream,
-    textAlign: 'center',
+    fontFamily: font.sansBold,
+    letterSpacing: 1.9,
+    color: gold,
+    textTransform: 'uppercase',
   },
-  welcomeHeading: {
-    fontFamily: FONT_FAMILIES.sansExtraBold,
-    fontSize: 28,
-    color: BRAND_COLORS.warmIvory,
-    textAlign: 'center',
-    marginTop: 6,
+  line: { width: 27, height: 1, backgroundColor: gold },
+  place: { fontSize: 13, color: gold, fontFamily: font.sansMedium },
+  body: {
+    color: '#eee7dc',
+    fontSize: 16,
+    lineHeight: 24,
+    fontFamily: font.sansRegular,
+    maxWidth: 390,
   },
-  welcomeSub: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 15,
-    color: BRAND_COLORS.mutedGold,
-    textAlign: 'center',
-    marginTop: 4,
-    marginBottom: 18,
-  },
-  ctaRow: {
-    alignItems: 'center',
-    gap: 10,
-  },
-  ctaBtn: {
-    minWidth: 230,
-  },
-  replayLink: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 4,
-  },
-  replayText: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 12.5,
-    color: BRAND_COLORS.mutedGold,
-  },
-  footer: {
-    gap: 10,
-    paddingTop: 8,
-  },
-  sceneStepper: {
-    flexDirection: 'row',
+  action: { flexDirection: 'row', alignItems: 'center', gap: 9, minHeight: 44, marginTop: 8 },
+  link: { fontFamily: font.sansSemiBold, color: ivory, fontSize: 14 },
+  stop: {
+    height: 44,
     justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: 10,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    marginRight: 1,
   },
-  sceneDotWrap: {
+  progress: { position: 'absolute', bottom: 0, left: 0, height: 3, backgroundColor: '#ffb35d' },
+  menu: {
+    position: 'absolute',
+    backgroundColor: '#121424',
+    paddingHorizontal: 14,
+    borderRadius: 15,
+  },
+  choice: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  sceneDotActiveWrap: {
-    backgroundColor: 'rgba(213, 164, 65, 0.16)',
-  },
-  sceneDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-  },
-  sceneLabel: {
-    fontFamily: FONT_FAMILIES.sansMedium,
-    fontSize: 11,
-    color: 'rgba(255, 241, 214, 0.56)',
-  },
-  progressTrack: {
-    height: 3,
-    width: '100%',
-    borderRadius: 2,
-    backgroundColor: 'rgba(255, 241, 214, 0.16)',
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: BRAND_COLORS.templeGold,
-  },
-  prefRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 2,
-  },
-  prefText: {
-    fontFamily: FONT_FAMILIES.sansRegular,
-    fontSize: 11.5,
-    color: 'rgba(229, 199, 125, 0.85)',
-    textAlign: 'center',
+    gap: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderColor: '#ffffff18',
   },
 });

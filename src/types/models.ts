@@ -197,3 +197,97 @@ export interface AIMessage {
   createdAt: string;
   isDemo?: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Foundation Ecosystem Contracts (Aligned with PURANAH Sections 5, 8, 13–18)
+// ---------------------------------------------------------------------------
+
+export type AppEnvironment = 'development' | 'staging' | 'production';
+
+export type SupportedLanguageCode =
+  | 'en'
+  | 'hi'
+  | 'sa'
+  | 'bn'
+  | 'mr'
+  | 'gu'
+  | 'ta'
+  | 'te'
+  | 'kn'
+  | 'ml'
+  | 'pa';
+
+export type SubscriptionTier = 'free' | 'plus';
+
+export interface ScriptureEditionMeta {
+  id: string;
+  scriptureId: string;
+  editionName: string;
+  translator: string;
+  language: SupportedLanguageCode;
+  licenseNote: string;
+  isVerified: boolean;
+}
+
+export interface ListeningProgress {
+  trackId: string;
+  scriptureId?: string;
+  chapterId?: string;
+  positionSeconds: number;
+  durationSeconds: number;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface ViewingProgress {
+  episodeId: string;
+  seriesId?: string;
+  scriptureId?: string;
+  positionSeconds: number;
+  durationSeconds: number;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  title: string;
+  body: string;
+  scriptureId?: string;
+  chapterId?: string;
+  verseId?: string;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Playlist {
+  id: string;
+  name: string;
+  description?: string;
+  trackIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type DownloadStatus = 'not-downloaded' | 'queued' | 'downloading' | 'downloaded' | 'failed';
+
+export interface DownloadRecord {
+  id: string;
+  contentKind: 'scripture' | 'audio' | 'illustration';
+  contentId: string;
+  status: DownloadStatus;
+  bytesDownloaded: number;
+  totalBytes: number;
+  localUri?: string;
+  updatedAt: string;
+}
+
+export interface ContentReport {
+  id: string;
+  targetKind: 'verse' | 'translation' | 'character' | 'story' | 'audio' | 'video' | 'ai-response';
+  targetId: string;
+  reason: 'textual-accuracy' | 'translation' | 'attribution' | 'audio-quality' | 'other';
+  details: string;
+  createdAt: string;
+}
