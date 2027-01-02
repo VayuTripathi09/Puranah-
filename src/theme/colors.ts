@@ -1,6 +1,6 @@
 /**
  * PURANAH (पुराण) — Core Brand Palette & Theme Tokens
- * Ancient Wisdom. Eternal Stories.
+ * Ancient Wisdom. Reimagined for Everyone.
  */
 
 export const BRAND_COLORS = {

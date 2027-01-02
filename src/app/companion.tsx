@@ -27,6 +27,12 @@ const SUGGESTIONS = [
   'Universal peace prayer (Shanti Mantra)',
 ];
 
+let messageCounter = 0;
+function createMessageId(prefix: 'u' | 'a'): string {
+  messageCounter += 1;
+  return `${prefix}-${Date.now()}-${messageCounter}`;
+}
+
 export default function CompanionScreen() {
   const theme = usePuranahTheme();
   const router = useRouter();
@@ -44,7 +50,7 @@ export default function CompanionScreen() {
     setInput('');
 
     addMessage({
-      id: `u-${Date.now()}`,
+      id: createMessageId('u'),
       role: 'user',
       content: prompt,
       createdAt: new Date().toISOString(),
@@ -59,7 +65,7 @@ export default function CompanionScreen() {
         audienceMode,
       });
       addMessage({
-        id: `a-${Date.now()}`,
+        id: createMessageId('a'),
         role: 'assistant',
         content: reply.content,
         citations: reply.citations,

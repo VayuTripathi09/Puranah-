@@ -7,7 +7,6 @@ import { BRAND_COLORS } from '@/theme';
 export default function EntryGate() {
   const hasSeenIntro = usePreferencesStore((s) => s.hasSeenIntro);
   const alwaysShowIntro = usePreferencesStore((s) => s.alwaysShowIntro);
-  const hasCompletedOnboarding = usePreferencesStore((s) => s.hasCompletedOnboarding);
   const [hydrated, setHydrated] = useState(
     usePreferencesStore.persist?.hasHydrated?.() ?? true
   );
@@ -33,10 +32,6 @@ export default function EntryGate() {
 
   if (!hasSeenIntro || alwaysShowIntro) {
     return <Redirect href="/intro" />;
-  }
-
-  if (!hasCompletedOnboarding) {
-    return <Redirect href="/onboarding" />;
   }
 
   return <Redirect href="/(tabs)" />;

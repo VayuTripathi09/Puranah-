@@ -3,7 +3,7 @@
     "name": "PURANAH",
     "slug": "puranah",
     "version": "1.0.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "puranah",
     "userInterfaceStyle": "automatic",
@@ -27,7 +27,7 @@
       "output": "single",
       "bundler": "metro",
       "favicon": "./assets/images/favicon.png",
-      "name": "PURANAH — Ancient Wisdom. Eternal Stories.",
+      "name": "PURANAH — Ancient Wisdom. Reimagined for Everyone.",
       "themeColor": "#32111D",
       "backgroundColor": "#32111D"
     },

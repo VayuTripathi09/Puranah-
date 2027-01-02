@@ -46,6 +46,7 @@ venv/
 
 # temporary build checks
 dist-android-check/
+/csv-report/
 
 # typescript
 *.tsbuildinfo

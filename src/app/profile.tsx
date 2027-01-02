@@ -208,10 +208,15 @@ export default function ProfileScreen() {
           </View>
 
           <SacredButton
-            label="Replay 5-Scene Cinematic Intro"
+            label="Replay temple tour"
             icon="play-circle"
             variant="vermilion"
             onPress={() => router.push('/intro')}
+          />
+          <SacredButton
+            label="Personalize my journey"
+            variant="outline"
+            onPress={() => router.push('/onboarding')}
           />
           <SacredButton
             label="Open 3D Emblem & Brand Lab"
